@@ -34,7 +34,7 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
 ]
 dependencies = [
-    "junifer>=0.0.5",
+    "junifer>=0.0.9",
 ]
 
 dynamic = ["version"]
