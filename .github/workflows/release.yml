@@ -46,9 +46,8 @@ jobs:
           echo "tag=$next" >> "$GITHUB_OUTPUT"
       - name: Tag the commit
         if: steps.version.outputs.tag != ''
-        run: |
-          git tag "${{ steps.version.outputs.tag }}"
-          git push origin "${{ steps.version.outputs.tag }}"
+        # Only locally, to build the version: pushed once the build is checked
+        run: git tag "${{ steps.version.outputs.tag }}"
       - uses: actions/setup-python@v5
         if: steps.version.outputs.tag != ''
         with:
@@ -59,11 +58,20 @@ jobs:
           python -m pip install --upgrade build twine
           python -m build
           python -m twine check dist/*
+          # Fail if the version of the package is not the one of the tag
+          # (e.g., a dirty checkout gives a .dev version)
+          version="${{ steps.version.outputs.tag }}"
+          if [ ! -f "dist/juni_farm-${version#v}.tar.gz" ]; then
+            echo "Built the wrong version, expected ${version#v}:"
+            ls dist
+            exit 1
+          fi
       - name: Create the release
         if: steps.version.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          git push origin "${{ steps.version.outputs.tag }}"
           gh release create "${{ steps.version.outputs.tag }}" dist/* \
             --title "${{ steps.version.outputs.tag }}" --generate-notes
       - name: Publish to PyPI

@@ -131,3 +131,5 @@ dmypy.json
 # VScode stuff
 .vscode/
 scratch/
+# Written by setuptools_scm when building
+juni_farm/_version.py
