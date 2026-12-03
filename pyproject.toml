@@ -39,10 +39,9 @@ dependencies = [
 
 dynamic = ["version"]
 
-[tool.setuptools]
-packages = [
-    "juni_farm",
-]
+[tool.setuptools.packages.find]
+# All the subpackages (e.g., juni_farm.datagrabber)
+include = ["juni_farm*"]
 
 [tool.setuptools_scm]
 version_scheme = "guess-next-dev"
