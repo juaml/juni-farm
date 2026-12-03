@@ -1,0 +1,71 @@
+# Release a new version of juni-farm on each push to main: the next patch
+# version of the latest tag (e.g., v0.1.3 -> v0.1.4), or v0.0.1 for the
+# first one. To change the minor or major version, push the tag (e.g.,
+# v0.2.0) on main: the next releases continue from it.
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/juni-farm
+    permissions:
+      # Push the tag and create the release
+      contents: write
+      # Publish to PyPI with trusted publishing
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Get the next version
+        id: version
+        run: |
+          if git describe --tags --exact-match --match 'v*' HEAD 2>/dev/null; then
+            echo "The commit is already released"
+            echo "tag=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          last=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          if [ -z "$last" ]; then
+            next=v0.0.1
+          else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            next="v${major}.${minor}.$((patch + 1))"
+          fi
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+      - name: Tag the commit
+        if: steps.version.outputs.tag != ''
+        run: |
+          git tag "${{ steps.version.outputs.tag }}"
+          git push origin "${{ steps.version.outputs.tag }}"
+      - uses: actions/setup-python@v5
+        if: steps.version.outputs.tag != ''
+        with:
+          python-version: "3.13"
+      - name: Build
+        if: steps.version.outputs.tag != ''
+        run: |
+          python -m pip install --upgrade build twine
+          python -m build
+          python -m twine check dist/*
+      - name: Create the release
+        if: steps.version.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" dist/* \
+            --title "${{ steps.version.outputs.tag }}" --generate-notes
+      - name: Publish to PyPI
+        if: steps.version.outputs.tag != ''
+        uses: pypa/gh-action-pypi-publish@release/v1
