@@ -7,3 +7,4 @@ from . import hcp_ep_fmriprep
 from . import hcp1200_cat
 from . import hcp1200_cat_concatenated
 from . import hcp1200_fmriprep
+from . import euaims_fmriprep
